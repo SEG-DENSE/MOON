@@ -1,0 +1,47 @@
+plugins {
+    id 'application'
+    id 'groovy'
+    id 'java-library'
+}
+
+mainClassName = 'org.clyze.doop.soot.Main'
+
+repositories {
+    mavenCentral()
+    maven {
+        name "soot-snapshot"
+        url "https://soot-build.cs.uni-paderborn.de/nexus/repository/soot-snapshot"
+    }
+    maven {
+        name "soot-release"
+        url "https://soot-build.cs.uni-paderborn.de/nexus/repository/soot-release"
+    }
+}
+
+dependencies {
+    api project(path: ':generators:fact-generator-common', configuration: 'shadow')
+
+    // implementation "ca.mcgill.sable:soot:4.0.0"
+    implementation "org.soot-oss:soot:4.2.1"
+    //implementation files("${rootDir}/libs/sootclasses-4.2.1-jar-with-dependencies.jar")
+ 
+
+    testImplementation "org.codehaus.groovy:groovy-all:${groovyVersion}"  // Groovy
+    testImplementation "org.spockframework:spock-core:${spockVersion}"
+}
+
+//fatJar already exists
+fatJar {
+    manifest {
+        attributes 'Main-Class': mainClassName
+    }
+    from { configurations.compileClasspath.collect { it.directory ? it : zipTree(it) } }
+    with jar
+    duplicatesStrategy = DuplicatesStrategy.INCLUDE
+}
+
+test {
+    useJUnitPlatform()
+}
+
+startScripts.dependsOn fatJar

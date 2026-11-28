@@ -1,0 +1,23 @@
+#include "moon-decalarations.dl"
+
+.decl PrecisionRelevantObjectToCtxObj(?obj: Value, ?ctxObj: Value)
+
+.decl RemovedCtx(?obj: Value, ?ctxObj: Value)
+.input RemovedCtx(filename="REMOVED_CTX.facts")
+
+.decl FinalizeObject(?obj: Value)
+
+// Capture FinalizeObjects to conservatively include them in the precision relevant objects.
+FinalizeObject(?heapValue) :-
+  basic.AllocatedObjectSupportsFinalize(?heapValue, _),
+    ?register = "<java.lang.ref.Finalizer: void register(java.lang.Object)>",
+  isMethod(?register),
+  FormalParam(0, ?register, _).
+
+
+PrecisionRelevantObjectToCtxObj(?obj, ?ctxObj) :-
+  (FinalizeObject(?obj); 
+  PrecisionRelevantObject(?obj),
+  !RemovedCtx(?obj, ?ctxObj)
+  ),
+  isNormalHeap(?ctxObj).

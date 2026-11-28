@@ -1,0 +1,17 @@
+#include "moon-decalarations.dl"
+
+
+
+PrecisionRelevantObject(?heapValue) :-
+  basic.AllocatedObjectSupportsFinalize(?heapValue, ?inmethod),
+  FakeInvocation_RegisterFinalize(?heapValue, ?fakeinvo),
+    (!(HeapAllocation_Merge(?heapValue, _));
+  HeapAllocation_Merge(?heapValue, ?heapValue)),  // the object retains its identity
+    ?register = "<java.lang.ref.Finalizer: void register(java.lang.Object)>", // Capture FinalizeObjects to conservatively include them in the precision relevant objects.
+  isMethod(?register),
+  FormalParam(0, ?register, ?formal).
+
+
+HeapAllocation_ContextInsensitive(?heap) :-
+isHeapAllocation(?heap),
+  !PrecisionRelevantObject(?heap).

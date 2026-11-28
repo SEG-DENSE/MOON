@@ -1,0 +1,31 @@
+.gradle
+.gradletasknamecache
+build
+cache
+logs
+out
+input
+results
+last-analysis
+
+#emacs files
+*~
+\#*\#
+.\#*
+
+#swp files
+*.swp
+
+#souffle profiler html output dir
+profiler_html
+
+#netbeans files
+.nb-gradle
+
+#intellij idea files
+.idea
+doop-nexgen.iml
+__pycache__
+__toplas
+__*
+benchmarks/

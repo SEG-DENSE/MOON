@@ -1,0 +1,310 @@
+// Compute and output the relations that are needed by Moon.
+
+// 1. Intra-procedural data flow
+// 1.1 instance array load
+.decl InstanceArrayLoadEdge (?array:Value, ?to:Var)
+.output InstanceArrayLoadEdge(IO="file",filename="INSTANCE_ARRAY_LOAD_EDGE.csv",delimiter="\t")
+
+InstanceArrayLoadEdge(?array, ?to) :- LoadHeapArrayIndex(_, ?to, _, ?array).
+
+// 1.2 instance array store
+.decl InstanceArrayStoreEdge(?from:Var, ?array:Value)
+.output InstanceArrayStoreEdge(IO="file",filename="INSTANCE_ARRAY_STORE_EDGE.csv",delimiter="\t")
+
+InstanceArrayStoreEdge(?from, ?array) :- StoreHeapArrayIndex(_, ?array, _, ?from).
+
+// 1.3 instance field load
+.decl InstanceFieldLoadEdge(?to:Var, ?baseObj:Value, ?field:Field)
+.output InstanceFieldLoadEdge(IO="file",filename="INSTANCE_FIELD_LOAD_EDGE.csv",delimiter="\t")
+
+InstanceFieldLoadEdge(?to, ?baseObj, ?field) :-
+    LoadHeapInstanceField(_, ?to, ?field, _, ?baseObj).
+
+// 1.4 instance field store
+.decl InstanceFieldStoreEdge(?baseObj:Value, ?field:Field, ?from:Var)
+.output InstanceFieldStoreEdge(IO="file",filename="INSTANCE_FIELD_STORE_EDGE.csv",delimiter="\t")
+
+InstanceFieldStoreEdge(?baseObj, ?field, ?from) :-
+    StoreHeapInstanceField(?field, _, ?baseObj, _, ?from).
+
+
+
+// 1.5 field load
+.decl FieldLoadVFGEdge(?from:Var, ?to:Var, ?field:Field)
+.output FieldLoadVFGEdge(IO="file",filename="FIELD_LOAD_VFG_EDGE.csv",delimiter="\t")
+
+// 1.6 field store
+FieldLoadVFGEdge(?base, ?to, ?field) :-
+  VarPointsTo(_, _, _, ?to),
+  LoadInstanceField(?base, ?field, ?to, _).
+
+.decl FieldStoreVFGEdge(?from:Var, ?to:Var, ?field:Field)
+.output FieldStoreVFGEdge(IO="file",filename="FIELD_STORE_VFG_EDGE.csv",delimiter="\t")
+
+FieldStoreVFGEdge(?from, ?base, ?field) :-
+  VarPointsTo(_, _, _, ?from),
+  StoreInstanceField(?from, ?base, ?field, _).
+
+// 1.7 array load
+.decl ArrayLoadVFGEdge(?from:Var, ?to:Var)
+.output ArrayLoadVFGEdge(IO="file",filename="ARRAY_LOAD_VFG_EDGE.csv",delimiter="\t")
+
+ArrayLoadVFGEdge(?base, ?to) :-
+  VarPointsTo(_, _, _, ?to),
+  OptLoadArrayIndex(?to, ?base).
+
+// 1.8 array store
+.decl ArrayStoreVFGEdge(?from:Var, ?to:Var)
+.output ArrayStoreVFGEdge(IO="file",filename="ARRAY_STORE_VFG_EDGE.csv",delimiter="\t")
+
+ArrayStoreVFGEdge(?from, ?base) :-
+  VarPointsTo(_, _, _, ?from),
+  OptStoreArrayIndex(?from, ?base).
+
+// 1.9 Local assign (including cast and assign)
+.decl LocalAssignVFGEdge(?from:Var, ?to:Var)
+.output LocalAssignVFGEdge(IO="file",filename="LOCAL_ASSIGN_VFG_EDGE.csv",delimiter="\t")
+
+LocalAssignVFGEdge(?from, ?to) :-
+    AssignLocal(?from, ?to, ?inmethod),
+    Reachable(?inmethod).
+
+LocalAssignVFGEdge(?from, ?to) :- 
+    OptAssignCast(_, ?to, ?from).
+
+
+// 2. inter-procedural assign
+
+// 2.1 parameter passing
+.decl ParamPassingVFGEdge(?from:Var, ?to:Var)
+.output ParamPassingVFGEdge(IO="file",filename="PARAM_PASSING_VFG_EDGE.csv",delimiter="\t")
+
+ParamPassingVFGEdge(?from, ?to) :- OptArgAssign(_, ?to, _, ?from, _).
+
+// 2.2 return 
+.decl ReturnVFGEdge(?from:Var, ?to:Var)
+.output ReturnVFGEdge(IO="file",filename="RETURN_VFG_EDGE.csv",delimiter="\t")
+#ifndef INFORMATION_FLOW
+ReturnVFGEdge(?from, ?to) :- OptReturnAssign(_, ?to, _, ?from).
+#endif // INFORMATION_FLOW
+
+
+// 2.3 call store
+.decl VirtualCallStoreVFGEdge(?from:Var, ?to:Var)
+.output VirtualCallStoreVFGEdge(IO="file",filename="VIRTUAL_CALL_STORE_VFG_EDGE.csv",delimiter="\t")    
+VirtualCallStoreVFGEdge(?actual, ?base) :-
+    ActualParam(_, ?invocation, ?actual),
+  OptVirtualMethodInvocationBase(?invocation, ?base).
+  
+.decl SpecialCallStoreVFGEdge(?from:Var, ?to:Var)
+.output SpecialCallStoreVFGEdge(IO="file",filename="SPECIAL_CALL_STORE_VFG_EDGE.csv",delimiter="\t")    
+SpecialCallStoreVFGEdge(?actual, ?base) :-
+    ActualParam(_, ?invocation, ?actual),
+  OptSpecialMethodInvocationBase(?invocation, ?base).
+
+
+// 2.4 call load
+.decl VirtualCallLoadVFGEdge(?recv:Var, ?to:Var)
+.output VirtualCallLoadVFGEdge(IO="file",filename="VIRTUAL_CALL_LOAD_VFG_EDGE.csv",delimiter="\t")
+VirtualCallLoadVFGEdge(?recv, ?to) :-
+    OptVirtualMethodInvocationBase(?invo, ?recv),
+    AssignReturnValue(?invo, ?to).
+
+.decl SpecialCallLoadVFGEdge(?recv:Var, ?to:Var)
+.output SpecialCallLoadVFGEdge(IO="file",filename="SPECIAL_CALL_LOAD_VFG_EDGE.csv",delimiter="\t")
+SpecialCallLoadVFGEdge(?recv, ?to) :-
+    OptSpecialMethodInvocationBase(?invo, ?recv),
+    AssignReturnValue(?invo, ?to).
+
+// 2.5 static store and load
+.decl StaticLoadVFGEdge(?field: Field, ?toVar: Var)
+.output StaticLoadVFGEdge(IO="file",filename="STATIC_LOAD_VFG_EDGE.csv",delimiter="\t")
+
+StaticLoadVFGEdge(?sig, ?to) :-
+  LoadStaticField(?sig, ?to, _).
+
+.decl StaticStoreVFGEdge(?from: Var, ?signature: Field)
+.output StaticStoreVFGEdge(IO="file",filename="STATIC_STORE_VFG_EDGE.csv",delimiter="\t")
+
+StaticStoreVFGEdge(?from, ?signature) :-
+  ReachableStoreStaticFieldFrom(?from),
+  StoreStaticField(?from, ?signature, _).
+
+.output Stats_Simple_InsensInstanceFieldPointsTo(IO="file",filename="Insens_InstanceFieldPointsTo.csv",delimiter="\t")
+.output Stats_Simple_InsensArrayIndexPointsTo(IO="file",filename="Insens_ArrayPointsTo.csv",delimiter="\t")
+.output Stats_Simple_InsensStaticFieldPointsTo(IO="file",filename="Insens_StaticFieldPointsTo.csv",delimiter="\t")
+
+// 3. Call graph
+
+// 3.1 call edges
+.decl AllCallGraphEdge(?from:MethodInvocation, ?to:Method)
+.output AllCallGraphEdge(IO="file",filename="CALL_EDGE.csv",delimiter="\t")
+
+AllCallGraphEdge(?from, ?to) :- CallGraphEdge(_, ?from, _, ?to).
+
+#ifdef REFLECTION
+AllCallGraphEdge(?from, ?to) :- ReflectiveCallGraphEdge(_, ?from, _, ?to).
+#endif // REFLECTION
+
+#ifdef TAMIFLEX
+AllCallGraphEdge(?from, ?to) :- TamiflexCallGraphEdge(_, ?from, _, ?to).
+#endif // TAMIFLEX
+
+
+// 3.2 Reciver of instance method invocation
+.decl InstanceInvocationReceiver(?invo:MethodInvocation, ?recv:Var)
+.output InstanceInvocationReceiver(IO="file",filename="INST_CALL_RECV.csv",delimiter="\t")
+
+InstanceInvocationReceiver(?invo, ?recv) :-
+    OptVirtualMethodInvocationBase(?invo, ?recv);
+    OptSpecialMethodInvocationBase(?invo, ?recv).
+
+
+.decl CalleeRecvObjCaller(?callee:Method, ?obj:Value, ?caller:Method)
+.output CalleeRecvObjCaller(IO="file",filename="CALLEE_RECV_OBJ_CALLER.csv",delimiter="\t")
+
+CalleeRecvObjCaller(?callee, ?obj, ?caller) :-
+    CallSiteIn(?invo, ?caller),
+    configuration.ContextResponse(_, _, ?invo, ?obj, ?callee, _).
+
+
+// 3.3 Instance methods
+.decl Instance_Method(?method:Method)
+.output Instance_Method(IO="file",filename="INST_METHODS.csv",delimiter="\t")
+
+// 3.4 This variables
+.decl This_Var(?method:Method, ?var:Var)
+.output This_Var(IO="file",filename="THIS_VAR.csv",delimiter="\t")
+
+This_Var(?method, ?this),
+Instance_Method(?method) :-
+    Reachable(?method),
+    ThisVar(?method, ?this).
+
+
+
+// 4. Type System
+// 4.1 Class hierarchy
+.output DirectSuperclass(IO="file",filename="DIRECT_SUPER_TYPE.csv",delimiter="\t")
+
+
+
+// 4.2 Object types
+.decl ObjType(?obj:Value, ?type:Type)
+.output ObjType(IO="file",filename="OBJ_TYPE.csv",delimiter="\t")
+
+ObjType(?obj, ?type) :-
+    Value_Type(?obj, ?type),
+    VarPointsTo(_, ?obj, _, _).
+
+
+
+// 5. Var to newly allocated objects
+.decl ObjectAssign(?obj:Value, ?var:Var)
+.output ObjectAssign(IO="file",filename="OBJECT_ASSIGN.csv",delimiter="\t")
+
+.decl ObjectIn(?object:Value, ?inmethod:Method)
+.output ObjectIn(IO="file",filename="OBJECT_IN.csv",delimiter="\t")
+
+ObjectIn(?obj, ?inmethod),
+ObjectAssign(?obj, ?var) :-
+AssignNormalHeapAllocation(?obj, ?var, ?inmethod),
+    Reachable(?inmethod).
+
+ObjectIn(?obj, ?inmethod),
+ObjectAssign(?obj, ?var) :-
+AssignContextInsensitiveHeapAllocation(?obj, ?var, ?inmethod),
+    Reachable(?inmethod).
+
+
+// 6. Return variables
+.decl RetVar(?method:Method, ?ret:Var)
+.output RetVar(IO="file",filename="RET_VARS.csv",delimiter="\t")
+
+RetVar(?method, ?ret) :-
+    ReturnVar(?ret, ?method),
+    Reachable(?method).
+
+
+// 7. Special objects (e.g., string literals, class objects, etc.)
+.output HeapAllocation_ContextInsensitive(IO="file",filename="SPECIAL_OBJECTS.csv",delimiter="\t")
+
+
+
+
+.output isPrimitiveType(IO="file",filename="IS_PRIMITIVE_TYPE.csv",delimiter="\t")
+.output isNullType(IO="file",filename="IS_NULL_TYPE.csv",delimiter="\t")
+.output isArrayType(IO="file",filename="IS_ARRAY_TYPE.csv",delimiter="\t")
+.output isClassType(IO="file",filename="IS_CLASS_TYPE.csv",delimiter="\t")
+.output isInterfaceType(IO="file",filename="IS_INTERFACE_TYPE.csv",delimiter="\t")
+.output isAnnotation(IO="file",filename="IS_ANNOTATION.csv",delimiter="\t")
+
+
+
+
+.output Field_DeclaringType(IO="file",filename="FIELD_DECLARING_TYPE.csv",delimiter="\t")   
+.output Field_Type(IO="file",filename="FIELD_TYPE.csv",delimiter="\t")
+
+.output ClassModifier(IO="file",filename="CLASS_MODIFIER.csv",delimiter="\t")
+
+// .decl SubtypeOf(?subtype:Type, ?type:Type)
+
+.decl ConcernedSubtypeOf(?subtype:Type, ?type:Type)
+ConcernedSubtypeOf(?subtype, ?type) :-
+    basic.SubtypeOfDifferent(?subtype, ?type),
+    ?type != "java.lang.Object",
+    !isNullType(?subtype).
+
+.output ConcernedSubtypeOf(IO="file",filename="CONCERNED_SUBTYPE_OF.csv",delimiter="\t")
+
+
+// params
+.decl Formal_Param(?method:Method, ?param:Var, ?index: number)
+.output Formal_Param(IO="file",filename="PARAMS.csv",delimiter="\t")
+
+Formal_Param(?method, ?param, ?index) :-
+    FormalParam(?index, ?method, ?param),
+    Reachable(?method).
+
+// return vars
+.decl Return_Var(?var:Var)
+Return_Var(?var) :-
+    Reachable(?method),
+    _Return(_, _, ?var, ?method).
+.output Return_Var(IO="file",filename="RETURN_VAR.csv",delimiter="\t")
+
+.output ActualParam(IO="file",filename="ACTUAL_PARAM.csv",delimiter="\t")
+
+.output AssignReturnValue(IO="file",filename="ASSIGN_RETURN_VALUE.csv",delimiter="\t")
+
+.output Var_Type(IO="file",filename="VAR_TYPE.csv",delimiter="\t")
+
+.output Method_Modifier(IO="file",filename="METHOD_MODIFIER.csv",delimiter="\t")
+
+
+.output ImplicitReachable(IO="file",filename="IMPLICITREACHABLE.csv",delimiter="\t")
+
+
+
+.decl CallSiteIn(?invo:MethodInvocation, ?method:Method)
+.output CallSiteIn(IO="file",filename="CALLSITEIN.csv",delimiter="\t")
+
+CallSiteIn(?invo, ?method) :-
+    Reachable(?method),
+    Instruction_Method(?invo, ?method),
+    isMethodInvocation(?invo).
+
+
+
+.output isVirtualMethodInvocation_Insn(IO="file", filename="IS_VIRTUAL_METHOD_INVOCATION_INSN.csv",delimiter="\t")
+.output isSpecialMethodInvocation_Insn(IO="file", filename="IS_SPECIAL_METHOD_INVOCATION_INSN.csv",delimiter="\t")
+.output isStaticMethodInvocation_Insn(IO="file", filename="IS_STATIC_METHOD_INVOCATION_INSN.csv",delimiter="\t")
+.output isSuperMethodInvocation_Insn(IO="file", filename="IS_SUPER_METHOD_INVOCATION_INSN.csv",delimiter="\t")
+
+
+
+.decl VarIn(?var:Var, ?method:Method)
+.output VarIn(IO="file",filename="VAR_IN.csv",delimiter="\t")
+VarIn(?var, ?method) :-
+    Reachable(?method),
+    Var_DeclaringMethod(?var, ?method).

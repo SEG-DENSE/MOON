@@ -1,0 +1,158 @@
+.comp BasicContextSensitivity<Configuration> : AbstractContextSensitivity<Configuration> {
+
+configuration.StaticContextRequest(?callerCtx, ?invocation) :-
+  ReachableContext(?callerCtx, ?inmethod),
+  StaticMethodInvocation(?invocation, _, ?inmethod).
+
+// The main analysis is merely looking up the previously created
+// context objects.
+
+#if defined(X_ZIPPER)
+
+.decl ZipperPrecisionCriticalMethod(?method:Method)
+.input ZipperPrecisionCriticalMethod(IO="file",filename="ZipperPrecisionCriticalMethod.facts",delimiter="\t")
+
+// special invocation
+isContext(?calleeCtx),
+CallGraphEdge(?callerCtx, ?invocation, ?calleeCtx, ?tomethod) :-
+  configuration.ContextRequest(?callerCtx, ?hctx, ?invocation, ?value, ?tomethod, 1),
+  configuration.ContextResponse(?callerCtx, ?hctx, ?invocation, ?value, ?tomethod, ?calleeCtx),
+  ZipperPrecisionCriticalMethod(?tomethod).
+#ifndef X_CONTEXT_REMOVER
+.plan 1:(3,2,1)
+#endif // X_CONTEXT_REMOVER
+
+CallGraphEdge(?callerCtx, ?invocation, ?immCtx, ?tomethod) :-
+  configuration.ContextRequest(?callerCtx, ?hctx, ?invocation, ?value, ?tomethod, 1),
+  // configuration.ContextResponse(?callerCtx, ?hctx, ?invocation, ?value, ?tomethod, ?calleeCtx),
+  isImmutableContext(?immCtx),
+  !ZipperPrecisionCriticalMethod(?tomethod).
+#ifndef X_CONTEXT_REMOVER
+// .plan 1:(2,1,3,4)
+#endif // X_CONTEXT_REMOVER
+
+// static invocation
+
+isContext(?calleeCtx),
+CallGraphEdge(?callerCtx, ?invocation, ?calleeCtx, ?tomethod) :-
+  configuration.StaticContextResponse(?callerCtx, ?invocation, ?calleeCtx),
+  MethodInvocation_Method(?invocation, ?tomethod),
+  ZipperPrecisionCriticalMethod(?tomethod).
+.plan 0:(3,2,1)
+CallGraphEdge(?callerCtx, ?invocation, ?immCtx, ?tomethod) :-
+  configuration.StaticContextResponse(?callerCtx, ?invocation, _),
+  isImmutableContext(?immCtx),
+  MethodInvocation_Method(?invocation, ?tomethod),
+  !ZipperPrecisionCriticalMethod(?tomethod).
+
+#elif defined(X_DATADRIVEN)
+
+// Note: this is only for 2-object-sensitive.
+// #include "datadriven.dl"
+// instance method call
+// 2 elements
+isContext(?calleeCtx),
+CallGraphEdge(?callerCtx, ?invocation, ?calleeCtx, ?tomethod) :-
+  configuration.ContextRequest(?callerCtx, ?hctx, ?invocation, ?value, ?tomethod, 1),
+  configuration.ContextResponse(?callerCtx, ?hctx, ?invocation, ?value, ?tomethod, ?calleeCtx),
+  DATA_Select2(?tomethod).
+
+
+
+// // 1 elements
+isContext(?calleeCtx),
+CallGraphEdge(?callerCtx, ?invocation, ?calleeCtx, ?tomethod) :-
+  !DATA_Select2(?tomethod),
+  DATA_Select1(?tomethod),
+  configuration.ContextRequest(?callerCtx, ?hctx, ?invocation, ?value, ?tomethod, 1),
+  configuration.ContextResponse(?callerCtx, ?hctx, ?invocation, ?value, ?tomethod, ?originalCalleeCtx),
+  selectOneLenCtx(?originalCalleeCtx, ?calleeCtx).
+
+// 0 elements
+// 
+CallGraphEdge(?callerCtx, ?invocation, ?calleeCtx, ?tomethod) :-
+  configuration.ContextRequest(?callerCtx, ?hctx, ?invocation, ?value, ?tomethod, 1),
+  configuration.ContextResponse(?callerCtx, ?hctx, ?invocation, ?value, ?tomethod, _),
+  isImmutableContext(?calleeCtx),
+  !DATA_Select2(?tomethod),
+  !DATA_Select1(?tomethod).
+
+
+// static method call
+
+// 2
+isContext(?calleeCtx),
+CallGraphEdge(?callerCtx, ?invocation, ?calleeCtx, ?tomethod) :-
+  configuration.StaticContextResponse(?callerCtx, ?invocation, ?calleeCtx),
+  MethodInvocation_Method(?invocation, ?tomethod),
+  DATA_Select2(?tomethod).
+
+// // 1
+isContext(?calleeCtx),
+CallGraphEdge(?callerCtx, ?invocation, ?calleeCtx, ?tomethod) :-
+  !DATA_Select2(?tomethod),
+  DATA_Select1(?tomethod),
+  configuration.StaticContextResponse(?callerCtx, ?invocation, ?originalCalleeCtx),
+  MethodInvocation_Method(?invocation, ?tomethod),
+  selectOneLenCtx(?originalCalleeCtx, ?calleeCtx).
+
+// 0 
+CallGraphEdge(?callerCtx, ?invocation, ?calleeCtx, ?tomethod) :-
+  configuration.StaticContextResponse(?callerCtx, ?invocation, _),
+  MethodInvocation_Method(?invocation, ?tomethod),
+  isImmutableContext(?calleeCtx),
+  !DATA_Select2(?tomethod),
+  !DATA_Select1(?tomethod).
+
+
+
+#elif defined(COLLECTION3OBJ)
+
+// virtual & special invocation
+isContext(?calleeCtx),
+CallGraphEdge(?callerCtx, ?invocation, ?calleeCtx, ?tomethod) :-
+  configuration.ContextRequest(?callerCtx, ?hctx, ?invocation, ?value, ?tomethod, 1),
+  configuration.ContextResponse(?callerCtx, ?hctx, ?invocation, ?value, ?tomethod, ?calleeCtx),
+  CollectionMethods(?tomethod).
+
+CallGraphEdge(?callerCtx, ?invocation, ?immCtx, ?tomethod) :-
+  configuration.ContextRequest(?callerCtx, ?hctx, ?invocation, ?value, ?tomethod, 1),
+  configuration.ContextResponse(?callerCtx, ?hctx, ?invocation, ?value, ?tomethod, _),
+  isImmutableContext(?immCtx),
+  !CollectionMethods(?tomethod).
+
+// static invocation
+
+isContext(?calleeCtx),
+CallGraphEdge(?callerCtx, ?invocation, ?calleeCtx, ?tomethod) :-
+  configuration.StaticContextResponse(?callerCtx, ?invocation, ?calleeCtx),
+  MethodInvocation_Method(?invocation, ?tomethod),
+  CollectionMethods(?tomethod).
+
+CallGraphEdge(?callerCtx, ?invocation, ?immCtx, ?tomethod) :-
+  configuration.StaticContextResponse(?callerCtx, ?invocation, _),
+  isImmutableContext(?immCtx),
+  MethodInvocation_Method(?invocation, ?tomethod),
+  !CollectionMethods(?tomethod).
+
+#else 
+
+// Original rules
+
+isContext(?calleeCtx),
+CallGraphEdge(?callerCtx, ?invocation, ?calleeCtx, ?tomethod) :-
+  configuration.ContextRequest(?callerCtx, ?hctx, ?invocation, ?value, ?tomethod, 1),
+  configuration.ContextResponse(?callerCtx, ?hctx, ?invocation, ?value, ?tomethod, ?calleeCtx).
+#ifndef X_CONTEXT_REMOVER
+ .plan 1:(2,1)
+#endif // X_CONTEXT_REMOVER
+
+isContext(?calleeCtx),
+CallGraphEdge(?callerCtx, ?invocation, ?calleeCtx, ?tomethod) :-
+  configuration.StaticContextResponse(?callerCtx, ?invocation, ?calleeCtx),
+  MethodInvocation_Method(?invocation, ?tomethod).
+
+
+#endif // X_DATA_DRIVEN, X_ZIPPER, or COLLECTION3OBJ
+}
+

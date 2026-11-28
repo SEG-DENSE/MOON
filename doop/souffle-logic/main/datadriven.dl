@@ -1,0 +1,194 @@
+.decl DATA_Select1(?method:Method)
+.decl DATA_Select2(?method:Method)
+.output DATA_Select1(IO="file", filename="DATA_Select1.csv", delimiter="\t")
+.output DATA_Select2(IO="file", filename="DATA_Select2.csv", delimiter="\t")
+
+.decl ReturnStmtInMeth(?method:Method)
+.output ReturnStmtInMeth(IO="file", filename="ReturnStmtInMeth.facts", delimiter="\t")
+ReturnStmtInMeth(?method) :-
+isReturnNonvoid_Insn(?instruction),
+Instruction_Method(?instruction, ?method).
+
+.decl LookupStmtInMeth(?method:Method)
+.output LookupStmtInMeth(IO="file", filename="LookupStmtInMeth.facts", delimiter="\t")
+LookupStmtInMeth(?method) :-
+isLookupSwitch_Insn(?instruction),
+Instruction_Method(?instruction, ?method).
+
+
+.decl GotoStmtInMeth(?method:Method)
+.output GotoStmtInMeth(IO="file", filename="GotoStmtInMeth.facts", delimiter="\t")
+GotoStmtInMeth(?method) :-
+isGoto_Insn(?instruction),
+Instruction_Method(?instruction, ?method).
+
+.decl IfStmtInMeth(?method:Method)
+.output IfStmtInMeth(IO="file", filename="IfStmtInMeth.facts", delimiter="\t")
+IfStmtInMeth(?method) :-
+isIf_Insn(?instruction),
+Instruction_Method(?instruction, ?method).
+
+.decl ReturnVoidStmtInMeth(?method:Method)
+.output ReturnVoidStmtInMeth(IO="file", filename="ReturnVoidStmtInMeth.facts", delimiter="\t")
+ReturnVoidStmtInMeth(?method) :-
+isReturnVoid_Insn(?instruction),
+Instruction_Method(?instruction, ?method).
+
+.decl TableSwitchStmtInMeth(?method:Method)
+.output TableSwitchStmtInMeth(IO="file", filename="TableSwitchStmtInMeth.facts", delimiter="\t")
+TableSwitchStmtInMeth(?method) :-
+isTableSwitch_Insn(?instruction),
+Instruction_Method(?instruction, ?method).
+
+.decl ExitMonitorStmtInMeth(?method:Method)
+.output ExitMonitorStmtInMeth(IO="file", filename="ExitMonitorStmtInMeth.facts", delimiter="\t")
+ExitMonitorStmtInMeth(?method) :-
+isExitMonitor_Insn(?instruction),
+Instruction_Method(?instruction, ?method).
+
+
+.decl EnterMonitorStmtInMeth(?method:Method)
+.output EnterMonitorStmtInMeth(IO="file", filename="EnterMonitorStmtInMeth.facts", delimiter="\t")
+EnterMonitorStmtInMeth(?method) :-
+isEnterMonitor_Insn(?instruction),
+Instruction_Method(?instruction, ?method).
+
+.decl BreakpointStmtInMeth(?method:Method)
+.output BreakpointStmtInMeth(IO="file", filename="BreakpointStmtInMeth.facts", delimiter="\t")
+BreakpointStmtInMeth(?method) :-
+isBreakpointStmt(?instruction),
+Instruction_Method(?instruction, ?method).
+
+.decl AssignStmtInMeth(?method:Method)
+.output AssignStmtInMeth(IO="file", filename="AssignStmtInMeth.facts", delimiter="\t")
+AssignStmtInMeth(?method) :-
+isAssignInstruction(?instruction),
+Instruction_Method(?instruction, ?method).
+
+.decl ThrowStmtInMeth(?method:Method)
+.output ThrowStmtInMeth(IO="file", filename="ThrowStmtInMeth.facts", delimiter="\t")
+ThrowStmtInMeth(?method) :-
+isThrow_Insn(?instruction),
+Instruction_Method(?instruction, ?method).
+
+
+.decl IdentityStmtInMeth(?method:Method)
+.output IdentityStmtInMeth(IO="file", filename="IdentityStmtInMeth.facts", delimiter="\t")
+.decl IdentityStmt(?instruction:Instruction, ?index:number, ?inmethod:Method)
+.input IdentityStmt(IO="file", filename="IdentityStmt.facts", delimiter="\t")
+IdentityStmtInMeth(?method) :-
+    IdentityStmt(_, _, ?method).
+
+
+// We don't need this Ret, because it will not be created.
+// .decl RetStmtInMeth(?method:Method)
+
+.decl NopStmtInMeth(?method:Method)
+.decl NopStmt(?instruction:Instruction, ?index: number, ?inmethod:Method)
+.input NopStmt(IO="file", filename="NopStmt.facts", delimiter="\t")
+NopStmtInMeth(?method) :-
+    NopStmt(_, _, ?method).
+
+
+
+
+
+DATA_Select2(?meth) :-
+  contains("java", ?meth),//0
+  !contains("sun", ?meth),//5
+  contains("util", ?meth),//14
+    !contains("String", ?meth),//17
+    !contains("security", ?meth),//11
+  !NopStmtInMeth(?meth),//43
+//   !RetStmtInMeth(?meth),//45
+  !LookupStmtInMeth(?meth),//41
+  !GotoStmtInMeth(?meth),//37
+  !IfStmtInMeth(?meth),//39
+  !ReturnVoidStmtInMeth(?meth),//47
+  !TableSwitchStmtInMeth(?meth),//49
+  !ExitMonitorStmtInMeth(?meth),//35
+  !EnterMonitorStmtInMeth(?meth),//33
+  !BreakpointStmtInMeth(?meth),//31
+  _Method(?meth, _, _, _, _, _, _).
+
+
+DATA_Select1(?meth) :-
+  contains("java", ?meth),//0
+  contains("lang", ?meth),//2
+  !contains("sun", ?meth),//5
+  !contains("security", ?meth),//11
+  !contains("int", ?meth),//13
+  !contains("util", ?meth),//15
+  !contains("String", ?meth),//17
+  !NopStmtInMeth(?meth),//43 
+//   !RetStmtInMeth(?meth),//45
+  !LookupStmtInMeth(?meth),//41
+  !GotoStmtInMeth(?meth),//37
+  !IfStmtInMeth(?meth),//39
+  !ReturnVoidStmtInMeth(?meth),//47
+  !TableSwitchStmtInMeth(?meth),//49
+  !ExitMonitorStmtInMeth(?meth),//35
+  !EnterMonitorStmtInMeth(?meth),//33
+  !BreakpointStmtInMeth(?meth),//31
+  _Method(?meth, _, _, _, _, _, _).
+
+DATA_Select1(?meth) :-
+  !contains("java", ?meth),//1
+  !contains("lang", ?meth),//3
+  contains("util", ?meth),//14
+  contains("void", ?meth),//8
+  !contains("String", ?meth),//17
+  AssignStmtInMeth(?meth),//20
+  IdentityStmtInMeth(?meth),//22
+  !ReturnStmtInMeth(?meth),//27
+  !ThrowStmtInMeth(?meth),//29
+  !NopStmtInMeth(?meth),//43
+//   !RetStmtInMeth(?meth),//45
+  !LookupStmtInMeth(?meth),//41
+  !GotoStmtInMeth(?meth),//37
+  !IfStmtInMeth(?meth),//39
+  !ReturnVoidStmtInMeth(?meth),//47
+  !TableSwitchStmtInMeth(?meth),//49
+  !ExitMonitorStmtInMeth(?meth),//35
+  !EnterMonitorStmtInMeth(?meth),//33
+  !BreakpointStmtInMeth(?meth),//31
+  _Method(?meth, _, _, _, _, _, _).
+
+DATA_Select1(?meth) :-
+  !contains("sun", ?meth),//5
+  !contains("()", ?meth),//7 
+  !contains("int", ?meth),//13
+  !contains("util", ?meth),//15
+  !contains("String", ?meth),//17
+  contains("init", ?meth),//18
+  AssignStmtInMeth(?meth),//20
+  IdentityStmtInMeth(?meth),//22
+  !NopStmtInMeth(?meth),//43
+//   !RetStmtInMeth(?meth),//45
+  !LookupStmtInMeth(?meth),//41
+  !GotoStmtInMeth(?meth),//37
+  !IfStmtInMeth(?meth),//39
+  !ReturnVoidStmtInMeth(?meth),//47
+  !TableSwitchStmtInMeth(?meth),//49
+  !ExitMonitorStmtInMeth(?meth),//35
+  !EnterMonitorStmtInMeth(?meth),//33
+  !BreakpointStmtInMeth(?meth),//31
+  _Method(?meth, _, _, _, _, _, _).
+
+
+
+.decl selectOneLenCtx(?originalCtx:configuration.Context, ?newCtx:configuration.Context)
+
+selectOneLenCtx(?originalCtx, ?newCtx) :-
+configuration.StaticContextResponse(_, _, ?originalCtx),
+  ?originalCtx = [?outterCtx, ?innerCtx],
+  ?initialCtx = "<<immutable-context>>",
+  ?newCtx = [?initialCtx, ?innerCtx],
+  ?outterCtx = ?outterCtx.
+
+selectOneLenCtx(?originalCtx, ?newCtx) :-
+configuration.ContextResponse(_, _, _, _, _, ?originalCtx),
+  ?originalCtx = [?outterCtx, ?innerCtx],
+  ?initialCtx = "<<immutable-context>>",
+  ?newCtx = [?initialCtx, ?innerCtx],
+  ?outterCtx = ?outterCtx.

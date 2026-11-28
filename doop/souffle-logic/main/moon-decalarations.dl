@@ -1,0 +1,27 @@
+.decl PrecisionRelevantObject(?obj: Value)
+.output PrecisionRelevantObject(IO="file",filename="Precision_Relevant_Object.csv",delimiter="\t")
+
+
+.decl ContainerObj(?obj: Value)
+.input ContainerObj(filename="CONTAINER_OBJ.facts")
+
+.decl DistCtx(?obj: Value)
+.input DistCtx(filename="DIST_CTX.facts")
+
+.decl DistObj(?obj: Value)
+.input DistObj(filename="DIST_OBJ.facts")
+
+.decl Partial(?obj: Value)
+.input Partial(filename="PARTIAL.facts")
+
+PrecisionRelevantObject(?obj) :-
+  ContainerObj(?obj),
+  DistCtx(?obj),
+  Partial(?obj).
+
+PrecisionRelevantObject(?obj) :-
+  ContainerObj(?obj),
+  DistObj(?obj),
+  Partial(?obj).
+
+
