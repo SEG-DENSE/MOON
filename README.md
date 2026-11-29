@@ -15,6 +15,6 @@ Both approaches are implemented in two Java pointer analysis frameworks:
 
 We provide a Docker image containing the implementations, benchmarks, experimental environment, and instructions for reproducing the experimental results reported in our paper.
 
-The Docker artifact is available on [Zenodo](https://zenodo.org/uploads/24622509).
+The Docker artifact is available on [Zenodo](https://zenodo.org/records/24622509).
 
 We recommend using the Docker artifact to reproduce our experiments and this repository to inspect the source code.
