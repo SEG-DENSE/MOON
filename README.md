@@ -1,8 +1,12 @@
 # A Principled and Efficient Framework for Fine-Grained Selective Object-Sensitive Pointer Analysis (Artifact)
 
-This repository contains the implementations of **Moon** and **MoonLight**, presented in our paper:
+This repository contains the implementations of **Moon** and **MoonLight**, presented in our TOPLAS paper:
 
 **A Principled and Efficient Framework for Fine-Grained Selective Object-Sensitive Pointer Analysis**
+
+> [!IMPORTANT]
+> The complete artifact for our **OOPSLA 2025** paper is available on the [`oopsla-artifact`](../../tree/oopsla-artifact) branch.
+
 
 ## Implementations
 
